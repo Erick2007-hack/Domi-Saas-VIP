@@ -3,250 +3,525 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Domicilios & Mensajería • Villavicencio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="styles.css" />
-</head>
-<body class="bg-slate-100 text-slate-900 antialiased">
+  <meta name="theme-color" content="#0f172a" />
+  <title>DomiSaaS Villavicencio — Mensajería y Domicilios</title>
 
-  <header class="sticky top-0 z-40 bg-slate-950 text-white border-b border-slate-800">
-    <div class="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-emerald-500 selection:text-slate-950">
+
+  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center shrink-0">V</div>
+        <div class="w-9 h-9 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center shrink-0">
+          DV
+        </div>
         <div class="truncate">
-          <h1 id="headerTitle" class="font-extrabold text-sm sm:text-base truncate">Villavicencio Envíos</h1>
-          <p id="headerSubtitle" class="text-[11px] text-emerald-400 font-medium truncate">Meta, Colombia</p>
+          <p class="text-sm font-extrabold tracking-tight text-white truncate" id="brandTitle">DomiSaaS Villavicencio</p>
+          <p class="text-[11px] text-slate-400 truncate" id="brandSubtitle">Meta, Colombia • En línea</p>
         </div>
       </div>
+
       <div class="flex items-center gap-2 shrink-0">
-        <button id="btnOpenAuth" type="button" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-2 rounded-xl">Ingresar / Registro</button>
-        <button id="btnLogout" type="button" class="hidden bg-slate-800 hover:bg-red-600 text-white font-semibold text-xs px-3 py-2 rounded-xl">Salir</button>
+        <span id="roleBadge" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"></span>
+        <button id="btnOpenAuth" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">
+          Ingresar / Registro
+        </button>
+        <button id="btnLogout" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+          Salir
+        </button>
       </div>
     </div>
   </header>
 
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700 max-w-sm w-[90%] text-center"></div>
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
-  <main class="max-w-4xl mx-auto px-4 py-5 pb-20 space-y-5">
+  <main class="max-w-6xl mx-auto px-4 py-5 space-y-6">
 
-    <!-- ROL CLIENTE -->
-    <section id="viewCliente" class="space-y-4">
-      <div id="flotaCard" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
+    <section id="fleetContextBanner" class="hidden rounded-2xl bg-gradient-to-r from-emerald-950/80 via-slate-900 to-slate-900 border border-emerald-500/30 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider text-emerald-400">Flota asignada por enlace directo</span>
+        <h1 id="activeFleetName" class="text-xl font-black text-white mt-0.5">Cargando flota...</h1>
+        <p id="activeFleetStatusText" class="text-xs text-slate-300 mt-0.5">Solicita tu domicilio dentro de Villavicencio con cotización inmediata.</p>
+      </div>
+      <div id="fleetOperationalPill" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold self-start sm:self-auto">
+        Canal activo
+      </div>
+    </section>
+
+    <section id="authSection" class="max-w-md mx-auto rounded-2xl bg-slate-900 border border-slate-800 p-5 shadow-xl space-y-4">
+      <div class="flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+        <button id="tabLogin" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition">
+          Iniciar sesión
+        </button>
+        <button id="tabRegister" type="button" class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+          Registro Cliente
+        </button>
+      </div>
+
+      <form id="loginForm" class="space-y-3">
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Flota asignada</span>
-          <h2 id="flotaNombreDisplay" class="text-lg font-black text-slate-900">Verificando enlace...</h2>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Correo electrónico</label>
+          <input id="loginEmail" type="email" required placeholder="correo@ejemplo.com" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
         </div>
-        <span class="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">Villavicencio</span>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition">
+          Entrar al sistema
+        </button>
+      </form>
+
+      <form id="registerForm" class="hidden space-y-3">
+        <p id="registerFleetNotice" class="text-xs rounded-xl bg-slate-950 border border-slate-800 p-2.5 text-slate-300">
+          El registro rápido crea una cuenta de <strong class="text-emerald-400">Cliente</strong> vinculada a la flota del enlace (<code id="registerFleetCode">sin flota en URL</code>).
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre completo</label>
+          <input id="regNombre" type="text" required placeholder="Ej. Carlos Mendoza" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">WhatsApp (sin espacios)</label>
+          <input id="regWhatsapp" type="tel" required placeholder="3101234567" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Correo electrónico</label>
+          <input id="regEmail" type="email" required placeholder="cliente@correo.com" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña (mín. 6 caracteres)</label>
+          <input id="regPassword" type="password" minlength="6" required placeholder="••••••••" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition">
+          Crear cuenta de Cliente
+        </button>
+      </form>
+    </section>
+    <section id="superadminView" class="hidden space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <p class="text-xs text-slate-400">Flotas registradas</p>
+          <p id="saTotalFlotas" class="text-2xl font-black text-white mt-1">0</p>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <p class="text-xs text-slate-400">Saldo total en flotas</p>
+          <p id="saTotalSaldo" class="text-2xl font-black text-emerald-400 mt-1">$0</p>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <p class="text-xs text-slate-400">Apelaciones activas</p>
+          <p id="saApelacionesCount" class="text-2xl font-black text-amber-400 mt-1">0</p>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <p class="text-xs text-slate-400">Movimientos de saldo</p>
+          <p id="saMovimientosCount" class="text-2xl font-black text-sky-400 mt-1">0</p>
+        </div>
       </div>
 
-      <div id="flotaMissingAlert" class="hidden bg-amber-50 border border-amber-300 text-amber-950 rounded-2xl p-5 text-center space-y-1.5">
-        <p class="font-extrabold text-sm">Acceso por enlace o código QR de flota</p>
-        <p class="text-xs text-amber-800">Abre el enlace directo o escanea el QR de la empresa de domicilios para cotizar en este portal.</p>
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Crear Flota y Gerente</h2>
+            <p class="text-xs text-slate-400">Inicia automáticamente con <span class="text-emerald-400 font-semibold">$25,000</span> de bono de bienvenida y comisión base del 80%.</p>
+          </div>
+          <form id="createFleetForm" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre de la flota</label>
+              <input id="fleetNombre" type="text" required placeholder="Ej. Rápidos del Llano" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del Gerente</label>
+                <input id="gerenteNombre" type="text" required placeholder="Ej. Andrés Rojas" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">WhatsApp Gerente</label>
+                <input id="gerenteWhatsapp" type="tel" required placeholder="3201234567" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Correo del Gerente</label>
+                <input id="gerenteEmail" type="email" required placeholder="gerente@flota.com" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña del Gerente</label>
+                <input id="gerentePassword" type="password" minlength="6" required placeholder="Mín. 6 caracteres" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition">
+              Crear Flota con $25,000 de bono
+            </button>
+          </form>
+        </div>
+
+        <div class="space-y-5">
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Crear cuenta de Cajero</h2>
+              <p class="text-xs text-slate-400">Los cajeros pueden buscar flotas y registrar recargas con regla de primera recarga doble.</p>
+            </div>
+            <form id="createCashierForm" class="space-y-3">
+              <div class="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del Cajero</label>
+                  <input id="cajeroNombre" type="text" required placeholder="Ej. Laura Gómez" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1">Correo del Cajero</label>
+                  <input id="cajeroEmail" type="email" required placeholder="cajero@domisaas.com" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña</label>
+                <input id="cajeroPassword" type="password" minlength="6" required placeholder="Mín. 6 caracteres" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-extrabold transition">
+                Registrar Cajero
+              </button>
+            </form>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+            <h2 class="text-base font-extrabold text-white">Recarga rápida de saldo (SuperAdmin)</h2>
+            <form id="saRechargeForm" class="flex flex-col sm:flex-row gap-2.5">
+              <select id="saRechargeFleetSelect" required class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white">
+                <option value="">Selecciona una flota...</option>
+              </select>
+              <input id="saRechargeAmount" type="number" min="1000" step="500" required placeholder="Monto ($)" class="w-full sm:w-36 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold shrink-0">
+                Recargar
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
 
-      <div id="clienteWorkspace" class="space-y-4">
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+        <h2 class="text-base font-extrabold text-white">Flotas activas y saldos</h2>
+        <div id="saFleetsList" class="grid md:grid-cols-2 lg:grid-cols-3 gap-3 text-sm"></div>
+      </div>
+
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+          <h2 class="text-base font-extrabold text-amber-400">Auditoría de Apelaciones de Tarifa</h2>
+          <div id="saAppealsList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1 text-xs"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+          <h2 class="text-base font-extrabold text-sky-400">Movimientos Financieros Globales (Inmutables)</h2>
+          <div id="saLedgerList" class="space-y-2 max-h-96 overflow-y-auto pr-1 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cajeroView" class="hidden space-y-6">
+      <div class="grid lg:grid-cols-2 gap-5">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Buscar Flota y Registrar Recarga</h2>
+            <p class="text-xs text-slate-400">Busca por nombre de flota o correo del gerente. Primera recarga acredita el <span class="text-emerald-400 font-bold">DOBLE (50% OFF)</span>.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Buscar flota o correo del gerente</label>
+            <input id="cajeroSearchInput" type="text" placeholder="Ej. Rápidos o gerente@flota.com" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white" />
+          </div>
+
+          <form id="cajeroRechargeForm" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Flota encontrada</label>
+              <select id="cajeroFleetSelect" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white">
+                <option value="">Selecciona una flota...</option>
+              </select>
+            </div>
+            <div id="cajeroSelectedFleetInfo" class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-300">
+              Selecciona una flota para ver su saldo actual y si aplica bono doble.
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Monto ingresado por el cliente ($ COP)</label>
+              <input id="cajeroAmountInput" type="number" min="1000" step="500" required placeholder="Ej. 25000" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold transition">
+              Confirmar y acreditar recarga
+            </button>
+          </form>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-sm text-slate-900">1. Selecciona recogida y entrega</h3>
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="btnModoOrigen" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white">Origen (A)</button>
-              <button type="button" id="btnModoDestino" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700">Destino (B)</button>
-            </div>
+            <h2 class="text-base font-extrabold text-white">Historial de Recargas (Solo lectura / Inmutable)</h2>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">No editable</span>
           </div>
+          <div id="cajeroLedgerList" class="space-y-2 max-h-[28rem] overflow-y-auto pr-1 text-xs"></div>
+        </div>
+      </div>
+                </section>
+                    <section id="gerenteView" class="hidden space-y-6">
+      <div id="gerenteSaldoAlert" class="hidden rounded-2xl p-4 border text-sm font-bold"></div>
 
-          <div class="relative">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Punto de recogida</label>
-            <div class="flex gap-2">
-              <input type="text" id="inputOrigen" placeholder="Ej: Barzal, Villavicencio" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
-              <button type="button" id="btnBuscarOrigen" class="bg-slate-900 text-white text-xs font-bold px-3.5 rounded-xl shrink-0">Buscar</button>
-            </div>
-            <ul id="listaOrigen" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-40 overflow-y-auto text-xs"></ul>
-          </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <p class="text-xs text-slate-400">Saldo disponible flota</p>
+          <p id="gerenteSaldoVal" class="text-2xl font-black text-emerald-400 mt-1">$0</p>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <p class="text-xs text-slate-400">Bono 1ª recarga doble</p>
+          <p id="gerenteBonoEstado" class="text-sm font-extrabold text-amber-300 mt-2">Disponible</p>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <p class="text-xs text-slate-400">Recaudado hoy (Corte)</p>
+          <p id="gerenteCorteTotal" class="text-2xl font-black text-white mt-1">$0</p>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4">
+          <p class="text-xs text-slate-400">Ganancia neta flota hoy</p>
+          <p id="gerenteCorteFlota" class="text-2xl font-black text-sky-400 mt-1">$0</p>
+        </div>
+      </div>
 
-          <div class="relative">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Punto de entrega</label>
-            <div class="flex gap-2">
-              <input type="text" id="inputDestino" placeholder="Ej: Primavera Urbana, Villavicencio" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2" />
-              <button type="button" id="btnBuscarDestino" class="bg-slate-900 text-white text-xs font-bold px-3.5 rounded-xl shrink-0">Buscar</button>
-            </div>
-            <ul id="listaDestino" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-40 overflow-y-auto text-xs"></ul>
-          </div>
-
-          <div id="mapVillavo" class="w-full rounded-xl border border-slate-300"></div>
-
-          <div id="cotizacionResultado" class="hidden bg-slate-950 text-white rounded-xl p-4 flex items-center justify-between">
-            <div>
-              <p id="textoDistancia" class="text-xs text-slate-400">Distancia: 0.0 km</p>
-              <p id="textoTotalEstimado" class="text-xl font-black text-emerald-400 mt-0.5">Total estimado: $8,000</p>
-            </div>
-            <span class="text-2xl">🛵</span>
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col items-center text-center space-y-3">
+          <h2 class="text-base font-extrabold text-white">Enlace y QR de tu Flota</h2>
+          <p class="text-xs text-slate-400">Comparte este QR o enlace para que tus clientes coticen y pidan solo en tu flota.</p>
+          <div id="gerenteQrBox" class="p-3 bg-white rounded-2xl"></div>
+          <p id="gerenteShareUrlText" class="text-[11px] font-mono text-emerald-300 break-all bg-slate-950 border border-slate-800 rounded-xl p-2 w-full"></p>
+          <div class="flex flex-wrap gap-2 w-full">
+            <button id="btnCopyFleetLink" type="button" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">
+              Copiar enlace
+            </button>
+            <button id="btnCopyWhatsAppBusiness" type="button" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
+              Copiar enlace para WhatsApp Business
+            </button>
           </div>
         </div>
 
-        <form id="formPedido" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-          <h3 class="font-bold text-sm text-slate-900">2. Datos del envío</h3>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre o referencia del envío</label>
-            <input type="text" id="campoReferencia" required placeholder='Ej: "Mercado Antonia"' class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+        <div class="lg:col-span-2 grid sm:grid-cols-2 gap-5">
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <h2 class="text-base font-extrabold text-white">Comisión de Domiciliarios</h2>
+            <p class="text-xs text-slate-400">Porcentaje del valor del envío que corresponde al domiciliario en el corte diario.</p>
+            <form id="commissionForm" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Porcentaje domiciliario (%)</label>
+                <input id="commissionInput" type="number" min="1" max="99" step="1" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-extrabold">
+                Guardar porcentaje
+              </button>
+            </form>
+            <div class="pt-2 border-t border-slate-800">
+              <p class="text-xs font-bold text-slate-300 mb-2">Domiciliarios de la flota</p>
+              <div id="gerenteDriversList" class="space-y-1.5 max-h-40 overflow-y-auto text-xs"></div>
+            </div>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Descripción breve</label>
-            <textarea id="campoDescripcion" rows="2" required placeholder="Qué se envía o indicaciones de entrega" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></textarea>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+            <h2 class="text-base font-extrabold text-white">Registrar Domiciliario</h2>
+            <p class="text-xs text-slate-400">Crea la cuenta sin cerrar tu sesión de Gerente.</p>
+            <form id="createDriverForm" class="space-y-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre</label>
+                <input id="driverNombre" type="text" required placeholder="Ej. Mateo Suárez" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">WhatsApp</label>
+                <input id="driverWhatsapp" type="tel" required placeholder="3151234567" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Correo</label>
+                <input id="driverEmail" type="email" required placeholder="domi@flota.com" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña</label>
+                <input id="driverPassword" type="password" minlength="6" required placeholder="Mín. 6 caracteres" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold">
+                Crear Domiciliario
+              </button>
+            </form>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+        <h2 class="text-base font-extrabold text-white">Pedidos de la Flota en Tiempo Real</h2>
+        <div id="gerenteOrdersList" class="space-y-3 text-xs"></div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Corte de Caja Diario Automático</h2>
+            <p id="gerenteCorteFecha" class="text-xs text-slate-400"></p>
+          </div>
+          <div class="text-right text-xs">
+            <span class="text-slate-400">Ganancia domiciliarios hoy: </span>
+            <strong id="gerenteCorteDomis" class="text-emerald-400 text-sm">$0</strong>
+          </div>
+        </div>
+        <div id="gerenteCorteItems" class="divide-y divide-slate-800 text-xs"></div>
+      </div>
+    </section>
+
+    <section id="domiciliarioView" class="hidden space-y-6">
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-xs text-slate-400">Estado operativo en Villavicencio</p>
+          <h2 id="driverAvailabilityLabel" class="text-lg font-black text-white">Desconectado</h2>
+        </div>
+        <button id="btnToggleAvailability" type="button" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-extrabold border border-slate-700 transition">
+          Activar Disponibilidad
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <h2 class="text-base font-extrabold text-white">Pedidos Asignados</h2>
+        <div id="driverOrdersList" class="space-y-3 text-xs"></div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-white">Mi Corte de Caja de Hoy</h2>
+          <span id="driverCorteComisionBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold">80%</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <p class="text-slate-400">Total cobrado hoy</p>
+            <p id="driverCorteTotal" class="text-lg font-black text-white mt-0.5">$0</p>
+          </div>
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <p class="text-slate-400">Mi ganancia estimada hoy</p>
+            <p id="driverCorteGanancia" class="text-lg font-black text-emerald-400 mt-0.5">$0</p>
+          </div>
+        </div>
+        <div id="driverCorteItems" class="divide-y divide-slate-800 text-xs"></div>
+      </div>
+    </section>
+
+    <section id="clientQuoterSection" class="hidden space-y-6">
+      <div class="grid lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Teléfono quien recibe</label>
-              <input type="tel" id="campoTelefonoRecibe" required placeholder="Ej: 320 000 0000" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5" />
+              <h2 class="text-base font-extrabold text-white">Cotizador GPS — Villavicencio</h2>
+              <p class="text-xs text-slate-400">Toca el mapa o busca dirección para marcar <strong class="text-emerald-400">Recogida</strong> y <strong class="text-rose-400">Entrega</strong>.</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button id="btnSelectPickup" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold">
+                1. Recogida
+              </button>
+              <button id="btnSelectDropoff" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold border border-slate-700">
+                2. Entrega
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="addressSearchInput" type="text" placeholder="Buscar barrio, avenida o lugar en Villavicencio..." class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            <button id="btnSearchAddress" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold shrink-0">
+              Buscar
+            </button>
+          </div>
+          <div id="addressResultsList" class="space-y-1 max-h-36 overflow-y-auto text-xs"></div>
+
+          <div id="villavicencioMap" class="w-full h-72 sm:h-80 rounded-xl overflow-hidden border border-slate-800 z-10"></div>
+
+          <div class="grid sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5">
+              <span class="text-emerald-400 font-bold block">Punto de recogida</span>
+              <span id="pickupSummary" class="text-slate-300">Toca el mapa o busca una dirección</span>
+            </div>
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5">
+              <span class="text-rose-400 font-bold block">Punto de entrega</span>
+              <span id="dropoffSummary" class="text-slate-300">Toca el mapa o busca una dirección</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+          <div class="rounded-2xl bg-slate-950 border border-emerald-500/30 p-4">
+            <p class="text-xs text-slate-400">Cotización inmediata</p>
+            <p id="quotePriceDisplay" class="text-3xl font-black text-emerald-400 mt-0.5">Total estimado: $8,000</p>
+            <p id="quoteDistanceInfo" class="text-[11px] text-slate-400 mt-1">Marca ambos puntos en el mapa para calcular la ruta.</p>
+          </div>
+
+          <form id="createOrderForm" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre o referencia del envío</label>
+              <input id="orderRefName" type="text" required placeholder="Ej. Mercado Antonia" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Método de pago</label>
-              <select id="campoMetodoPago" required class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Descripción breve</label>
+              <input id="orderDesc" type="text" required placeholder="Ej. Bolsa con almuerzo y llaves" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Teléfono quien recibe</label>
+              <input id="orderRecipientPhone" type="tel" required placeholder="Ej. 3112223344" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Método de pago</label>
+              <select id="orderPaymentMethod" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white">
                 <option value="Efectivo origen">Efectivo origen</option>
                 <option value="Efectivo destino">Efectivo destino</option>
                 <option value="Transferencia">Transferencia</option>
               </select>
             </div>
-          </div>
-          <button type="submit" id="btnEnviarPedido" disabled class="w-full bg-emerald-500 disabled:bg-slate-300 disabled:text-slate-500 text-slate-950 font-extrabold text-sm py-3.5 rounded-xl">Confirmar Pedido</button>
-          <p id="avisoSesionPedido" class="text-[11px] text-center text-slate-500">Inicia sesión o regístrate y marca origen y destino para confirmar.</p>
-        </form>
-
-        <div id="misPedidosPanel" class="hidden bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
-          <h3 class="font-bold text-sm text-slate-900">Mis pedidos</h3>
-          <div id="misPedidosLista" class="space-y-2 text-xs"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ROL GERENTE DE FLOTA -->
-    <section id="viewGerente" class="hidden space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div class="bg-slate-950 text-white rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Saldo disponible de flota</p>
-          <p id="gerenteSaldoTexto" class="text-2xl font-black text-emerald-400 mt-1">$0</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-2">
-          <div>
-            <p class="text-xs text-slate-500 font-semibold">Comisión domiciliario (%)</p>
-            <input type="number" id="gerenteComisionInput" min="0" max="100" value="80" class="mt-1 w-24 text-lg font-extrabold border border-slate-300 rounded-xl px-2.5 py-1" />
-          </div>
-          <button type="button" id="btnGuardarComision" class="bg-slate-900 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl">Guardar %</button>
+            <button id="btnSubmitOrder" type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-black transition">
+              Solicitar domicilio
+            </button>
+          </form>
         </div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-center gap-4">
-        <div id="qrBox" class="p-2 bg-white border border-slate-200 rounded-xl shrink-0"></div>
-        <div class="flex-1 space-y-2 text-center sm:text-left w-full">
-          <h2 class="font-extrabold text-base text-slate-900">QR y Enlace Único de Pedidos</h2>
-          <p class="text-xs text-slate-600">Comparte este enlace directo en WhatsApp Business para que tus clientes coticen solo con tu flota.</p>
-          <input type="text" id="inputLinkFlota" readonly class="w-full text-xs bg-slate-100 border border-slate-300 rounded-xl px-3 py-2 text-slate-700" />
-          <button type="button" id="btnCopiarLinkWhatsapp" class="w-full sm:w-auto bg-emerald-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl">Copiar enlace para WhatsApp Business</button>
-        </div>
-      </div>
-
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-extrabold text-base text-slate-900">Pedidos entrantes en tiempo real</h2>
-          <span class="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">En vivo</span>
-        </div>
-        <div id="gerentePedidosLista" class="space-y-3">
-          <p class="text-xs text-slate-500 text-center py-4">Cargando pedidos...</p>
-        </div>
-      </div>
-
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <h2 class="font-extrabold text-sm text-slate-900">Registrar domiciliario</h2>
-        <form id="formNuevoDomiciliario" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <input type="text" id="domNombre" required placeholder="Nombre completo" class="text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <input type="tel" id="domWhatsapp" required placeholder="WhatsApp" class="text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <input type="email" id="domEmail" required placeholder="Correo electrónico" class="text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <input type="password" id="domPassword" required minlength="6" placeholder="Contraseña (mín. 6 caracteres)" class="text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <button type="submit" class="sm:col-span-2 bg-slate-900 text-white font-bold text-xs py-2.5 rounded-xl">Crear cuenta de domiciliario</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- ROL DOMICILIARIO -->
-    <section id="viewDomiciliario" class="hidden space-y-4">
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-center justify-between">
-        <div>
-          <h2 class="font-extrabold text-base text-slate-900">Disponibilidad</h2>
-          <p id="domEstadoLabel" class="text-xs text-slate-500">No disponible</p>
-        </div>
-        <button type="button" id="btnToggleTurno" class="bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl">Activar</button>
-      </div>
-      <div id="domPedidosLista" class="space-y-3"></div>
-    </section>
-
-    <!-- ROL CAJERO -->
-    <section id="viewCajero" class="hidden space-y-4">
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <h2 class="font-extrabold text-base text-slate-900">Registrar recarga a Gerente de Flota</h2>
-        <input type="email" id="cajeroCorreoGerente" placeholder="Correo del Gerente de Flota" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5" />
-        <input type="number" id="cajeroMonto" min="1000" step="100" placeholder="Monto de recarga ($ COP)" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5" />
-        <button type="button" id="btnRegistrarRecarga" class="w-full bg-emerald-600 text-white font-bold text-sm py-3 rounded-xl">Cobrar y sumar saldo</button>
-      </div>
-    </section>
-
-    <!-- ROL SUPERADMIN -->
-    <section id="viewSuperAdmin" class="hidden space-y-4">
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <h2 class="font-extrabold text-base text-slate-900">Crear Flota y Gerente</h2>
-        <form id="formCrearFlota" class="space-y-2.5">
-          <input type="text" id="saFlotaNombre" required placeholder="Nombre de la Flota" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <input type="text" id="saGerenteNombre" required placeholder="Nombre del Gerente" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <input type="email" id="saGerenteEmail" required placeholder="Correo del Gerente" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <input type="password" id="saGerentePass" required minlength="6" placeholder="Contraseña inicial" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <button type="submit" class="w-full bg-slate-900 text-white font-bold text-xs py-3 rounded-xl">Crear Flota y asignar Gerente</button>
-        </form>
-      </div>
-
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
-        <h2 class="font-extrabold text-base text-slate-900">Crear cuenta de Cajero</h2>
-        <form id="formCrearCajero" class="space-y-2.5">
-          <input type="text" id="saCajeroNombre" required placeholder="Nombre del Cajero" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <input type="email" id="saCajeroEmail" required placeholder="Correo del Cajero" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <input type="password" id="saCajeroPass" required minlength="6" placeholder="Contraseña inicial" class="w-full text-xs border border-slate-300 rounded-xl px-3 py-2.5" />
-          <button type="submit" class="w-full bg-emerald-600 text-white font-bold text-xs py-3 rounded-xl">Crear Cajero</button>
-        </form>
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+        <h2 class="text-base font-extrabold text-white">Seguimiento de mis pedidos en vivo</h2>
+        <div id="clientOrdersList" class="space-y-3 text-xs"></div>
       </div>
     </section>
 
   </main>
 
-  <!-- MODAL LOGIN / REGISTRO -->
-  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-black text-base text-slate-900">Acceso a la plataforma</h3>
-        <button id="btnCloseAuth" type="button" class="text-slate-400 hover:text-slate-800 text-xl font-bold">&times;</button>
-      </div>
-
-      <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-        <button id="tabIngresar" type="button" class="py-2 rounded-lg bg-white shadow text-slate-900">Iniciar sesión</button>
-        <button id="tabRegistrar" type="button" class="py-2 rounded-lg text-slate-500">Registro Cliente</button>
-      </div>
-
-      <form id="formLogin" class="space-y-3">
-        <input type="email" id="loginCorreo" required placeholder="Correo electrónico" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5" />
-        <input type="password" id="loginClave" required placeholder="Contraseña" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5" />
-        <button type="submit" class="w-full bg-slate-900 text-white font-bold text-sm py-3 rounded-xl">Entrar</button>
-      </form>
-
-      <form id="formRegistroCliente" class="hidden space-y-2.5">
-        <input type="text" id="regNombre" required placeholder="Nombre completo" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5" />
-        <input type="tel" id="regWhatsapp" required placeholder="WhatsApp" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5" />
-        <input type="email" id="regCorreo" required placeholder="Correo electrónico" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5" />
-        <input type="password" id="regClave" required minlength="6" placeholder="Contraseña (mín. 6)" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5" />
-        <button type="submit" class="w-full bg-emerald-500 text-slate-950 font-extrabold text-sm py-3 rounded-xl">Crear cuenta</button>
+  <div id="appealModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4">
+      <h3 class="text-base font-extrabold text-amber-400">Apelar Tarifa del Pedido</h3>
+      <p id="appealOrderInfo" class="text-xs text-slate-300"></p>
+      <form id="appealForm" class="space-y-3">
+        <input id="appealOrderId" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Nuevo valor propuesto ($ COP)</label>
+          <input id="appealNewPrice" type="number" min="1000" step="500" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Motivo de la apelación</label>
+          <textarea id="appealReason" rows="2" required placeholder="Ej. Desvío por cierre vial o distancia adicional..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"></textarea>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" id="btnCancelAppealModal" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">
+            Cancelar
+          </button>
+          <button type="submit" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">
+            Enviar apelación al cliente
+          </button>
+        </div>
       </form>
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
-
