@@ -1,16 +1,9 @@
-import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore,
   collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   addDoc,
   updateDoc,
@@ -443,29 +436,40 @@ onAuthStateChanged(auth, async (user) => {
     return;
   }
 
-  try {
+    try {
     const snap = await getDoc(doc(db, "users", user.uid));
     if (snap.exists()) {
       state.profile = { uid: user.uid, ...snap.data() };
     } else {
-      const fallbackProfile = {
+      const superAdminsSnap = await getDocs(
+        query(collection(db, "users"), where("rol", "==", "superadmin"))
+      );
+      const assignedRole = superAdminsSnap.empty ? "superadmin" : "cliente";
+
+      const newProfile = {
         uid: user.uid,
         nombre: user.email.split("@")[0],
         email: user.email,
-        rol: "cliente",
-        flotaId: urlFlotaId || ""
+        rol: assignedRole,
+        flotaId: assignedRole === "cliente" ? (urlFlotaId || "") : ""
       };
+
       await setDoc(doc(db, "users", user.uid), {
-        ...fallbackProfile,
+        ...newProfile,
         creadoEn: serverTimestamp()
       });
-      state.profile = fallbackProfile;
+
+      state.profile = newProfile;
+
+      if (assignedRole === "superadmin") {
+        notify("Primer ingreso detectado: quedaste registrado como SuperAdmin.", "success");
+      }
     }
   } catch (err) {
-    console.error("Error leyendo perfil:", err);
+    console.error("Error cargando perfil:", err);
     notify("Error cargando tu perfil de usuario.", "error");
-  }
-
+    }
+  
   renderRoleInterface();
 });
 
