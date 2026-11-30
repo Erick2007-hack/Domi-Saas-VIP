@@ -1,0 +1,33 @@
+#mapVillavo {
+  width: 100%;
+  height: 270px;
+  border-radius: 0.75rem;
+  z-index: 1;
+}
+
+.leaflet-control-attribution {
+  font-size: 9px !important;
+}
+
+.marker-a,
+.marker-b {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+}
+
+.marker-a {
+  background-color: #059669;
+}
+
+.marker-b {
+  background-color: #0f172a;
+}
